@@ -179,9 +179,9 @@ function ExecutiveWorkspaceInner({
       {/* Horizontal Internal Navigation Tabs */}
       <nav
         aria-label="Executive Dashboard Sections"
-        className="bg-white dark:bg-[#141416] border border-neutral-200 dark:border-neutral-800 rounded-lg p-1.5"
+        className="w-full min-w-0 bg-white dark:bg-[#141416] border border-neutral-200 dark:border-neutral-800 rounded-lg p-1.5"
       >
-        <div className="flex items-center gap-1.5 overflow-x-auto">
+        <div className="flex w-max min-w-full flex-nowrap items-center gap-1.5 overflow-x-auto overscroll-x-contain touch-pan-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {EXECUTIVE_SECTIONS.map((section) => {
             const Icon = section.icon;
             const isActive = section.id === currentSection.id;
