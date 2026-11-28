@@ -1,0 +1,220 @@
+import { EXPENSE_COLUMNS, INCOME_COLUMNS } from '../bi-data/dataDictionary';
+import type {
+  OperationalKpiDefinition,
+  OperationalKpiId,
+  OperationalVisualisationDefinition,
+} from './types';
+
+export const OPERATIONAL_KPI_REGISTRY: readonly OperationalKpiDefinition[] = [
+  {
+    id: 'total_transactions',
+    label: 'Total Transactions',
+    category: 'Transactions',
+    unitLabel: 'Unique Submission IDs (both sheets)',
+    description:
+      'Count of unique valid Submission IDs across Income_Data (Date Payment Was Received) and Expesence_Data (Date of Expense).',
+    sourceWorksheet: 'Income_Data + Expesence_Data',
+    sourceColumn: INCOME_COLUMNS.SUBMISSION_ID,
+    containsConfidentialFinancials: false,
+  },
+  {
+    id: 'income_transactions',
+    label: 'Income Transactions',
+    category: 'Transactions',
+    unitLabel: 'Unique Income_Data IDs',
+    description: 'Count of unique valid Submission IDs in Income_Data for the selected period.',
+    sourceWorksheet: 'Income_Data',
+    sourceColumn: INCOME_COLUMNS.SUBMISSION_ID,
+    containsConfidentialFinancials: false,
+  },
+  {
+    id: 'expense_transactions',
+    label: 'Expense Transactions',
+    category: 'Transactions',
+    unitLabel: 'Unique Expesence_Data IDs',
+    description: 'Count of unique valid Submission IDs in Expesence_Data for the selected period.',
+    sourceWorksheet: 'Expesence_Data',
+    sourceColumn: EXPENSE_COLUMNS.SUBMISSION_ID,
+    containsConfidentialFinancials: false,
+  },
+  {
+    id: 'new_customers',
+    label: 'New Customers',
+    category: 'Customers',
+    unitLabel: 'Customer Type = New Customer',
+    description: 'Income_Data records where Customer Type equals "New Customer".',
+    sourceWorksheet: 'Income_Data',
+    sourceColumn: INCOME_COLUMNS.CUSTOMER_TYPE,
+    containsConfidentialFinancials: false,
+  },
+  {
+    id: 'returning_customers',
+    label: 'Returning Customers',
+    category: 'Customers',
+    unitLabel: 'Customer Type = Repeat Customer',
+    description: 'Income_Data records where Customer Type equals "Repeat Customer".',
+    sourceWorksheet: 'Income_Data',
+    sourceColumn: INCOME_COLUMNS.CUSTOMER_TYPE,
+    containsConfidentialFinancials: false,
+  },
+  {
+    id: 'customer_transactions',
+    label: 'Customer Transactions',
+    category: 'Customers',
+    unitLabel: 'Non-empty Customer Name',
+    description: 'Income_Data records containing a non-empty Customer Name.',
+    sourceWorksheet: 'Income_Data',
+    sourceColumn: INCOME_COLUMNS.CUSTOMER_NAME,
+    containsConfidentialFinancials: false,
+  },
+  {
+    id: 'salon_activity',
+    label: 'Salon Activity',
+    category: 'Business Activity',
+    unitLabel: 'Business Activity = Salon Work',
+    description: 'Income_Data records where Business Activity equals "Salon Work".',
+    sourceWorksheet: 'Income_Data',
+    sourceColumn: INCOME_COLUMNS.BUSINESS_ACTIVITY,
+    containsConfidentialFinancials: false,
+  },
+  {
+    id: 'school_activity',
+    label: 'School Activity',
+    category: 'Business Activity',
+    unitLabel: 'Business Activity = School Work',
+    description: 'Income_Data records where Business Activity equals "School Work".',
+    sourceWorksheet: 'Income_Data',
+    sourceColumn: INCOME_COLUMNS.BUSINESS_ACTIVITY,
+    containsConfidentialFinancials: false,
+  },
+  {
+    id: 'hair_braiding_activity',
+    label: 'Hair Braiding Activity',
+    category: 'Services & Sales',
+    unitLabel: 'Checkbox indicator = TRUE',
+    description:
+      'Independent count of records where the Hair Braiding indicator checkbox is TRUE.',
+    sourceWorksheet: 'Income_Data',
+    sourceColumn: INCOME_COLUMNS.IND_HAIR_BRAIDING,
+    containsConfidentialFinancials: false,
+  },
+  {
+    id: 'hair_washing_activity',
+    label: 'Hair Washing Activity',
+    category: 'Services & Sales',
+    unitLabel: 'Checkbox indicator = TRUE',
+    description:
+      'Independent count of records where the Hair Washing Only indicator checkbox is TRUE.',
+    sourceWorksheet: 'Income_Data',
+    sourceColumn: INCOME_COLUMNS.IND_HAIR_WASHING,
+    containsConfidentialFinancials: false,
+  },
+  {
+    id: 'hair_treatment_activity',
+    label: 'Hair Treatment Activity',
+    category: 'Services & Sales',
+    unitLabel: 'Checkbox indicator = TRUE',
+    description:
+      'Independent count of records where Hair Treatment or Relaxing indicator checkbox is TRUE.',
+    sourceWorksheet: 'Income_Data',
+    sourceColumn: INCOME_COLUMNS.IND_HAIR_TREATMENT,
+    containsConfidentialFinancials: false,
+  },
+  {
+    id: 'hair_products_sales_activity',
+    label: 'Hair Products Sales Activity',
+    category: 'Services & Sales',
+    unitLabel: 'Checkbox indicator = TRUE',
+    description:
+      'Independent count of records where Hair Products Sale indicator checkbox is TRUE.',
+    sourceWorksheet: 'Income_Data',
+    sourceColumn: INCOME_COLUMNS.IND_HAIR_PRODUCTS,
+    containsConfidentialFinancials: false,
+  },
+  {
+    id: 'hair_accessories_sales_activity',
+    label: 'Hair Accessories Sales Activity',
+    category: 'Services & Sales',
+    unitLabel: 'Checkbox indicator = TRUE',
+    description:
+      'Independent count of records where Hair Accessories Sale indicator checkbox is TRUE.',
+    sourceWorksheet: 'Income_Data',
+    sourceColumn: INCOME_COLUMNS.IND_HAIR_ACCESSORIES,
+    containsConfidentialFinancials: false,
+  },
+  {
+    id: 'other_salon_services',
+    label: 'Other Salon Services',
+    category: 'Services & Sales',
+    unitLabel: 'Checkbox indicator = TRUE',
+    description:
+      'Independent count of records where Other Salon Service indicator checkbox is TRUE.',
+    sourceWorksheet: 'Income_Data',
+    sourceColumn: INCOME_COLUMNS.IND_OTHER_SALON,
+    containsConfidentialFinancials: false,
+  },
+  {
+    id: 'home_services',
+    label: 'Home Services',
+    category: 'Service Location',
+    unitLabel: "At the Customer's Home",
+    description:
+      "Income_Data records where Service Location equals \"At the Customer's Home\".",
+    sourceWorksheet: 'Income_Data',
+    sourceColumn: INCOME_COLUMNS.SERVICE_LOCATION,
+    containsConfidentialFinancials: false,
+  },
+  {
+    id: 'salon_services',
+    label: 'Salon Services',
+    category: 'Service Location',
+    unitLabel: 'At the Salon',
+    description: 'Income_Data records where Service Location equals "At the Salon".',
+    sourceWorksheet: 'Income_Data',
+    sourceColumn: INCOME_COLUMNS.SERVICE_LOCATION,
+    containsConfidentialFinancials: false,
+  },
+] as const;
+
+export const ALL_OPERATIONAL_KPI_IDS: OperationalKpiId[] = OPERATIONAL_KPI_REGISTRY.map(
+  (kpi) => kpi.id
+);
+
+export const OPERATIONAL_VISUALISATIONS: readonly OperationalVisualisationDefinition[] = [
+  {
+    id: 'customer_activity_trend',
+    title: 'Daily & Monthly Activity Trends',
+    chartType: 'Line Trend',
+    subtitle: 'Operational Salon Work and School Work counts by Date Payment Was Received.',
+    axisSummary: 'Date Payment Was Received vs. Record Count',
+  },
+  {
+    id: 'new_vs_returning_customers',
+    title: 'New Customer vs Repeat Customer',
+    chartType: 'Comparison Split',
+    subtitle: 'Client mix traced strictly to the Customer Type column in Income_Data.',
+    axisSummary: 'New Customer vs. Repeat Customer',
+  },
+  {
+    id: 'service_popularity',
+    title: 'Independent Service & Product Indicators',
+    chartType: 'Ranked Bar',
+    subtitle:
+      'Independent TRUE counts across all 6 service/product checkboxes (a single transaction may include multiple services).',
+    axisSummary: 'TRUE Checkbox Count per Indicator',
+  },
+  {
+    id: 'salon_vs_home_service',
+    title: 'At the Salon vs At the Customer\'s Home',
+    chartType: 'Distribution Split',
+    subtitle: 'Distribution traced strictly to Service Location (Braiding/Washing/Treatment/Other).',
+    axisSummary: 'At the Salon vs. At the Customer\'s Home',
+  },
+  {
+    id: 'salon_vs_school_activity',
+    title: 'Salon Work vs School Work',
+    chartType: 'Distribution Split',
+    subtitle: 'Operational record count balance traced strictly to the Business Activity column.',
+    axisSummary: 'Salon Work vs. School Work',
+  },
+] as const;

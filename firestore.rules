@@ -1,0 +1,379 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Hardened Global Primitives
+    // -------------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Trusted initial administrator email configured strictly on the backend ruleset
+    function isInitialAdministrator() {
+      return isVerifiedUser() && request.auth.token.email == 'theehairgurukgl@gmail.com';
+    }
+
+    function isAdministrator() {
+      return isInitialAdministrator() || (
+        isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidHttpsUrl(url) {
+      return url is string
+        && url.size() >= 12
+        && url.size() <= 500
+        && url.matches('^https://[a-zA-Z0-9\\-]+(\\.[a-zA-Z0-9\\-]+)+(:[0-9]{1,5})?(/[a-zA-Z0-9\\-._~:/?#\\[\\]@!$&\'()*+,;=%]*)?$');
+    }
+
+    function isValidHttpsUrlOrEmpty(url) {
+      return url is string && (url == '' || isValidHttpsUrl(url));
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validation Blueprints
+    // -------------------------------------------------------------------------
+    function isValidTallyFormsDoc(data) {
+      return data.keys().hasAll([
+          'incomeFormUrl',
+          'expenseFormUrl',
+          'incomeFormActive',
+          'expenseFormActive',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'incomeFormUrl',
+          'expenseFormUrl',
+          'incomeFormActive',
+          'expenseFormActive',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && isValidHttpsUrlOrEmpty(data.incomeFormUrl)
+        && isValidHttpsUrlOrEmpty(data.expenseFormUrl)
+        && (data.incomeFormUrl != '' || data.expenseFormUrl != '')
+        && data.incomeFormActive is bool
+        && data.expenseFormActive is bool
+        && (!data.incomeFormActive || isValidHttpsUrl(data.incomeFormUrl))
+        && (!data.expenseFormActive || isValidHttpsUrl(data.expenseFormUrl))
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time
+        && isValidId(data.updatedBy)
+        && data.updatedBy == request.auth.uid;
+    }
+
+    function isValidBusinessConfig(data) {
+      return data.keys().hasAll(['businessName', 'country', 'city', 'currency', 'timezone', 'divisions', 'updatedAt', 'updatedByUid'])
+        && data.keys().hasOnly(['businessName', 'country', 'city', 'currency', 'timezone', 'divisions', 'updatedAt', 'updatedByUid'])
+        && data.businessName is string && data.businessName.size() >= 1 && data.businessName.size() <= 120
+        && data.country is string && data.country.size() >= 1 && data.country.size() <= 80
+        && data.city is string && data.city.size() <= 80
+        && data.currency is string && data.currency.size() >= 3 && data.currency.size() <= 10 && data.currency.matches('^[A-Z]{3,10}$')
+        && data.timezone is string && data.timezone.size() >= 1 && data.timezone.size() <= 64
+        && data.divisions is list && data.divisions.size() >= 1 && data.divisions.size() <= 4
+        && data.divisions.hasOnly([
+          'Salon Operations',
+          'Hairdressing School',
+          'Home Services',
+          'Retail Products'
+        ])
+        && data.updatedAt is timestamp && data.updatedAt == request.time
+        && isValidId(data.updatedByUid) && data.updatedByUid == request.auth.uid;
+    }
+
+    function isValidKpiConfig(data) {
+      return data.keys().hasAll(['enabledKpiIds', 'updatedAt', 'updatedByUid'])
+        && data.keys().hasOnly(['enabledKpiIds', 'updatedAt', 'updatedByUid'])
+        && data.enabledKpiIds is list
+        && data.enabledKpiIds.size() <= 10
+        && data.enabledKpiIds.hasOnly([
+          'total_transactions',
+          'customer_transactions',
+          'new_customers',
+          'returning_customers',
+          'salon_services_delivered',
+          'hair_braiding_activity',
+          'hair_treatment_activity',
+          'hair_washing_activity',
+          'product_sales_activity',
+          'school_activity'
+        ])
+        && data.updatedAt is timestamp && data.updatedAt == request.time
+        && isValidId(data.updatedByUid) && data.updatedByUid == request.auth.uid;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'role', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.role in ['staff', 'executive', 'administrator', 'management']
+        && data.status in ['active', 'disabled']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidUserPrivateContact(data) {
+      return data.keys().hasAll(['email', 'updatedAt'])
+        && data.keys().hasOnly(['email', 'updatedAt'])
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidAdminGrant(data) {
+      return data.keys().hasAll(['uid', 'grantedAt', 'grantedByUid'])
+        && data.keys().hasOnly(['uid', 'grantedAt', 'grantedByUid'])
+        && isValidId(data.uid)
+        && data.grantedAt is timestamp && data.grantedAt == request.time
+        && isValidId(data.grantedByUid) && data.grantedByUid == request.auth.uid;
+    }
+
+    function isValidDailyScripture(data) {
+      return data.keys().hasAll(['title', 'verse', 'reference', 'isActive', 'updatedAt', 'updatedByUid'])
+        && data.keys().hasOnly(['title', 'verse', 'reference', 'isActive', 'updatedAt', 'updatedByUid'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.verse is string && data.verse.size() >= 1 && data.verse.size() <= 1500
+        && data.reference is string && data.reference.size() >= 1 && data.reference.size() <= 120
+        && data.isActive is bool
+        && data.updatedAt is timestamp && data.updatedAt == request.time
+        && isValidId(data.updatedByUid) && data.updatedByUid == request.auth.uid;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Rules (Authenticated Access Only)
+    // -------------------------------------------------------------------------
+
+    // Central Tally Forms Configuration (/tallyForms/config)
+    // Authenticated users may read to launch active forms; ONLY Administrators may create or update.
+    match /tallyForms/{docId} {
+      allow get: if isSignedIn() && isValidId(docId) && docId == 'config';
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(docId)
+        && docId == 'config'
+        && isValidTallyFormsDoc(incoming())
+        && isAdministrator();
+      allow update: if isVerifiedUser()
+        && isValidId(docId)
+        && docId == 'config'
+        && isValidTallyFormsDoc(incoming())
+        && isAdministrator()
+        && (
+          // Action 1: Save Income Tally Form URL (rejects empty/invalid URL)
+          (isValidHttpsUrl(incoming().incomeFormUrl)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'incomeFormUrl',
+              'incomeFormActive',
+              'updatedAt',
+              'updatedBy'
+            ])) ||
+          // Action 2: Save Expense Tally Form URL (rejects empty/invalid URL)
+          (isValidHttpsUrl(incoming().expenseFormUrl)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'expenseFormUrl',
+              'expenseFormActive',
+              'updatedAt',
+              'updatedBy'
+            ])) ||
+          // Action 3: Toggle Income Active/Inactive state only
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'incomeFormActive',
+            'updatedAt',
+            'updatedBy'
+          ]) ||
+          // Action 4: Toggle Expense Active/Inactive state only
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'expenseFormActive',
+            'updatedAt',
+            'updatedBy'
+          ])
+        );
+      allow delete: if false;
+    }
+
+    // Central Business Configuration (authenticated read, administrator write)
+    match /business_config/{configId} {
+      allow get: if isSignedIn() && isValidId(configId) && configId == 'default';
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(configId)
+        && configId == 'default'
+        && isValidBusinessConfig(incoming())
+        && isAdministrator();
+      allow update: if isVerifiedUser()
+        && isValidId(configId)
+        && configId == 'default'
+        && isValidBusinessConfig(incoming())
+        && isAdministrator()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'businessName',
+          'country',
+          'city',
+          'currency',
+          'timezone',
+          'divisions',
+          'updatedAt',
+          'updatedByUid'
+        ]);
+      allow delete: if false;
+    }
+
+    // Central Operational KPI Visibility Configuration (authenticated read, administrator write)
+    match /kpi_config/{configId} {
+      allow get: if isSignedIn() && isValidId(configId) && configId == 'default';
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(configId)
+        && configId == 'default'
+        && isValidKpiConfig(incoming())
+        && isAdministrator();
+      allow update: if isVerifiedUser()
+        && isValidId(configId)
+        && configId == 'default'
+        && isValidKpiConfig(incoming())
+        && isAdministrator()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'enabledKpiIds',
+          'updatedAt',
+          'updatedByUid'
+        ]);
+      allow delete: if false;
+    }
+
+    // Central Daily Scripture Configuration (authenticated read, administrator write)
+    match /daily_scripture/{docId} {
+      allow get: if isSignedIn() && isValidId(docId) && docId == 'active';
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(docId)
+        && docId == 'active'
+        && isValidDailyScripture(incoming())
+        && isAdministrator();
+      allow update: if isVerifiedUser()
+        && isValidId(docId)
+        && docId == 'active'
+        && isValidDailyScripture(incoming())
+        && isAdministrator()
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title',
+            'verse',
+            'reference',
+            'isActive',
+            'updatedAt',
+            'updatedByUid'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'isActive',
+            'updatedAt',
+            'updatedByUid'
+          ])
+        );
+      allow delete: if false;
+    }
+
+    // User Access Profiles (RBAC) — Zero Self-Assigned Admin Privileges
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdministrator());
+      allow list: if isSignedIn() && (
+        isInitialAdministrator() || resource.data.uid == request.auth.uid
+      );
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().status == 'active'
+        && (
+          (isInitialAdministrator() && incoming().role == 'administrator') ||
+          (!isInitialAdministrator() && incoming().role == 'staff')
+        );
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && (
+          // Tier 1: Administrator updating user role, status, or display name
+          (isAdministrator() && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'status', 'displayName', 'updatedAt'])) ||
+          // Tier 2: Owner updating own display name only (strictly cannot escalate role or status)
+          (isOwner(userId)
+            && incoming().role == existing().role
+            && incoming().status == existing().status
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']))
+        );
+      allow delete: if false;
+
+      // Isolated PII subcollection (email address)
+      match /private/{docId} {
+        allow get: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(docId)
+          && docId == 'contact'
+          && (isOwner(userId) || isAdministrator())
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow list: if false;
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(docId)
+          && docId == 'contact'
+          && isOwner(userId)
+          && isValidUserPrivateContact(incoming())
+          && incoming().email == request.auth.token.email
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(docId)
+          && docId == 'contact'
+          && isOwner(userId)
+          && isValidUserPrivateContact(incoming())
+          && incoming().email == request.auth.token.email
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt'])
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow delete: if false;
+      }
+    }
+
+    // Trusted Administrator Allowlist
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (isOwner(adminUid) || isInitialAdministrator());
+      allow list: if false;
+      allow create: if isInitialAdministrator()
+        && isValidId(adminUid)
+        && isValidAdminGrant(incoming())
+        && incoming().uid == adminUid
+        && exists(/databases/$(database)/documents/users/$(adminUid));
+      allow update: if false;
+      allow delete: if isInitialAdministrator() && isValidId(adminUid) && adminUid != request.auth.uid;
+    }
+  }
+}

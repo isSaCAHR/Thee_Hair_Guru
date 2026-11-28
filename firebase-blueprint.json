@@ -1,0 +1,315 @@
+{
+  "entities": {
+    "TallyFormsConfig": {
+      "title": "Tally Forms Configuration",
+      "description": "Central backend configuration document storing external Income and Expense Tally form URLs and active status flags.",
+      "type": "object",
+      "properties": {
+        "incomeFormUrl": {
+          "type": "string",
+          "description": "Validated HTTPS URL for the Income Recording Tally form (empty string only when not yet configured).",
+          "maxLength": 500,
+          "pattern": "^(|https://[a-zA-Z0-9\\-]+(\\.[a-zA-Z0-9\\-]+)+(:[0-9]{1,5})?(/[a-zA-Z0-9\\-._~:/?#\\[\\]@!$&'()*+,;=%]*)?)$"
+        },
+        "expenseFormUrl": {
+          "type": "string",
+          "description": "Validated HTTPS URL for the Expense Recording Tally form (empty string only when not yet configured).",
+          "maxLength": 500,
+          "pattern": "^(|https://[a-zA-Z0-9\\-]+(\\.[a-zA-Z0-9\\-]+)+(:[0-9]{1,5})?(/[a-zA-Z0-9\\-._~:/?#\\[\\]@!$&'()*+,;=%]*)?)$"
+        },
+        "incomeFormActive": {
+          "type": "boolean",
+          "description": "Indicates whether the Income Recording Tally form is active on the Home Dashboard."
+        },
+        "expenseFormActive": {
+          "type": "boolean",
+          "description": "Indicates whether the Expense Recording Tally form is active on the Home Dashboard."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last Tally configuration update."
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "UID of the Administrator who last updated the Tally configuration.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": [
+        "incomeFormUrl",
+        "expenseFormUrl",
+        "incomeFormActive",
+        "expenseFormActive",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "BusinessConfig": {
+      "title": "Business Configuration",
+      "description": "Core business profile and operating parameters for THEE HAIR GURU in Rwanda.",
+      "type": "object",
+      "properties": {
+        "businessName": {
+          "type": "string",
+          "description": "Registered business display name.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "country": {
+          "type": "string",
+          "description": "Country of operation.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "city": {
+          "type": "string",
+          "description": "Primary operating city or branch location.",
+          "maxLength": 80
+        },
+        "currency": {
+          "type": "string",
+          "description": "ISO currency code used by the business.",
+          "minLength": 3,
+          "maxLength": 10,
+          "pattern": "^[A-Z]{3,10}$"
+        },
+        "timezone": {
+          "type": "string",
+          "description": "IANA timezone identifier.",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "divisions": {
+          "type": "array",
+          "description": "Operating business divisions (bounded to at most 10 entries)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "description": "UID of the management user who last updated the profile.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": [
+        "businessName",
+        "country",
+        "city",
+        "currency",
+        "timezone",
+        "divisions",
+        "updatedAt",
+        "updatedByUid"
+      ]
+    },
+    "KpiConfig": {
+      "title": "Operational KPI Configuration",
+      "description": "Controls visibility of the operational KPIs displayed on the Home Dashboard.",
+      "type": "object",
+      "properties": {
+        "enabledKpiIds": {
+          "type": "array",
+          "description": "Allowlisted operational KPI identifiers active on the Home Dashboard."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "description": "UID of the management user who last updated KPI visibility.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": [
+        "enabledKpiIds",
+        "updatedAt",
+        "updatedByUid"
+      ]
+    },
+    "UserProfile": {
+      "title": "User Access Profile",
+      "description": "Non-PII user access profile defining role and account status for THEE HAIR GURU.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Authentication user ID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Staff or manager display name.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "description": "Assigned RBAC role.",
+          "enum": ["staff", "executive", "administrator", "management"]
+        },
+        "status": {
+          "type": "string",
+          "description": "Account activation state.",
+          "enum": ["active", "disabled"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable account registration server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last modification server timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "role",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPrivateContact": {
+      "title": "User Private Contact Information",
+      "description": "Strictly isolated PII subcollection storing user email address.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified account email address.",
+          "maxLength": 254
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last contact sync."
+        }
+      },
+      "required": [
+        "email",
+        "updatedAt"
+      ]
+    },
+    "AdminGrant": {
+      "title": "Management Administrator Grant",
+      "description": "Trusted allowlist record granting management administrative privileges to a specific user UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "UID of the user granted management admin privileges.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        },
+        "grantedByUid": {
+          "type": "string",
+          "description": "UID of the administrator who issued the grant.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": [
+        "uid",
+        "grantedAt",
+        "grantedByUid"
+      ]
+    },
+    "DailyScripture": {
+      "title": "Daily Scripture Configuration",
+      "description": "Central daily scripture message configured by an Administrator and displayed in Hive Buzz for all authorised dashboard users.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Scripture title or daily theme.",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "verse": {
+          "type": "string",
+          "description": "Bible verse text.",
+          "minLength": 1,
+          "maxLength": 1500
+        },
+        "reference": {
+          "type": "string",
+          "description": "Scripture book, chapter, and verse reference.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Indicates whether the daily scripture is active and visible in Hive Buzz."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last scripture update."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "description": "UID of the Administrator who last updated the daily scripture.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": [
+        "title",
+        "verse",
+        "reference",
+        "isActive",
+        "updatedAt",
+        "updatedByUid"
+      ]
+    }
+  },
+  "firestore": {
+    "/tallyForms/{docId}": {
+      "schema": { "$ref": "#/entities/TallyFormsConfig" },
+      "description": "Central backend configuration store for Tally form URLs and active status (canonical document ID: config)."
+    },
+    "/business_config/{configId}": {
+      "schema": { "$ref": "#/entities/BusinessConfig" },
+      "description": "Central business configuration for THEE HAIR GURU (canonical document ID: default)."
+    },
+    "/kpi_config/{configId}": {
+      "schema": { "$ref": "#/entities/KpiConfig" },
+      "description": "Operational KPI visibility configuration (canonical document ID: default)."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User RBAC profile and account status records."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateContact" },
+      "description": "Isolated PII subcollection storing private contact details (canonical document ID: contact)."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminGrant" },
+      "description": "Trusted allowlist of users granted management-level administrative access."
+    },
+    "/daily_scripture/{docId}": {
+      "schema": { "$ref": "#/entities/DailyScripture" },
+      "description": "Central Daily Scripture configuration displayed in Hive Buzz (canonical document ID: active)."
+    }
+  }
+}
