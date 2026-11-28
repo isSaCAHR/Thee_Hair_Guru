@@ -92,7 +92,18 @@ export function HiveBuzzWidget({ onNavigateToTallySettings }: HiveBuzzWidgetProp
 
   const handleOpenScripture = () => {
     setMenuOpen(false);
-    setScriptureModalOpen(true);
+
+    const scriptureCard = document.getElementById('daily-scripture-card');
+
+    if (scriptureCard) {
+      scriptureCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      scriptureCard.classList.add('ring-2', 'ring-[#D4AF37]');
+      window.setTimeout(() => {
+        scriptureCard.classList.remove('ring-2', 'ring-[#D4AF37]');
+      }, 2000);
+    } else {
+      setScriptureModalOpen(true);
+    }
   };
 
   const hasActiveScripture = scripture.configured && scripture.isActive;
