@@ -220,24 +220,28 @@ export function SynchronisationSection() {
             <p className="mt-1 text-sm font-medium text-[#0A0A0A] dark:text-[#FAFAFA]">
               {statusData.scheduler.schedulerRunning && statusData.scheduler.intervalMinutes >= 5
                 ? `Every ${statusData.scheduler.intervalMinutes} minutes`
-                : 'Disabled (manual only)'}
+                : statusData.scheduler.externalSchedulerConfigured
+                  ? 'Enabled — Google Cloud Scheduler'
+                  : 'Disabled (manual only)'}
             </p>
             <p className="mt-0.5 text-[11px] text-neutral-500 dark:text-neutral-400">
               Next:{' '}
               {statusData.scheduler.nextScheduledSyncAt
                 ? formatTimestamp(statusData.scheduler.nextScheduledSyncAt)
-                : 'Awaiting OAuth'}
+                : statusData.scheduler.externalSchedulerConfigured
+                  ? 'Every 5 minutes · Google OIDC'
+                  : 'Awaiting OAuth'}
             </p>
           </div>
           <div>
             <p className="text-xs text-neutral-500 dark:text-neutral-400">
-              External Scheduler Webhook
+              Google Cloud Scheduler
             </p>
             <p className="mt-1 text-sm font-medium text-[#0A0A0A] dark:text-[#FAFAFA]">
-              {statusData.scheduler.webhookSecretConfigured ? 'Configured' : 'Optional (unset)'}
+              {statusData.scheduler.externalSchedulerConfigured ? 'Enabled — Google OIDC' : 'Not configured'}
             </p>
             <p className="mt-0.5 text-[11px] text-neutral-500 dark:text-neutral-400 font-mono">
-              POST /api/sync/scheduled
+              Every 5 minutes · Africa/Kigali
             </p>
           </div>
         </div>

@@ -813,11 +813,13 @@ export function DataSourcesSection() {
                 ? formatTimestamp(statusData.scheduler.nextScheduledSyncAt)
                 : oauth.connected && statusData.scheduler.intervalMinutes >= 5
                   ? 'Pending first sync'
-                  : 'Not scheduled (awaiting OAuth)'}
+                  : statusData.scheduler.externalSchedulerConfigured
+                    ? 'Next five-minute execution window'
+                    : 'Not scheduled'}
             </p>
             <p className="mt-0.5 text-[11px] text-neutral-500 dark:text-neutral-400">
               {statusData.scheduler.schedulerHealth === 'active'
-                ? 'Scheduler health: Active (distributed lock ready)'
+                ? 'Scheduler health: Active (Google Cloud Scheduler · OIDC)'
                 : statusData.scheduler.schedulerHealth === 'awaiting_oauth'
                   ? 'Scheduler health: Standby (awaiting OAuth)'
                   : 'Scheduler health: Disabled'}

@@ -110,7 +110,7 @@ export type SchedulerHealthState = 'active' | 'awaiting_oauth' | 'disabled';
 export interface ScheduledSyncConfig {
   intervalMinutes: number;
   schedulerRunning: boolean;
-  webhookSecretConfigured: boolean;
+  externalSchedulerConfigured: boolean;
   nextScheduledSyncAt: string | null;
   schedulerHealth: SchedulerHealthState;
   scaleToZeroNote: string;

@@ -100,7 +100,7 @@ export type SchedulerHealthState = 'active' | 'awaiting_oauth' | 'disabled';
 export interface ScheduledSyncConfig {
   intervalMinutes: number;
   schedulerRunning: boolean;
-  webhookSecretConfigured: boolean;
+  externalSchedulerConfigured: boolean;
   nextScheduledSyncAt: string | null;
   schedulerHealth: SchedulerHealthState;
   scaleToZeroNote: string;
@@ -152,26 +152,41 @@ export function getScheduledSyncConfig(
   snapshot?: CentralSyncStoreSnapshot,
   oauthStatus?: GoogleSheetsOAuthStatus
 ): ScheduledSyncConfig {
-  const intervalMinutes = getSyncIntervalMinutes();
-  const schedulerRunning = scheduledTimer !== null && intervalMinutes >= 5;
+  const intervalMinutes = Math.max(
+    5,
+    Number(process.env.EXTERNAL_SCHEDULER_INTERVAL_MINUTES || 5)
+  );
 
-  let schedulerHealth: SchedulerHealthState = 'disabled';
-  if (intervalMinutes >= 5 && schedulerRunning) {
-    schedulerHealth =
-      oauthStatus?.connected && oauthStatus?.hasRefreshToken ? 'active' : 'awaiting_oauth';
-  }
+  const externalSchedulerConfigured =
+    process.env.EXTERNAL_SCHEDULER_ENABLED === 'true';
 
-  const webhookSecretConfigured = Boolean(process.env.SYNC_SCHEDULER_SECRET?.trim());
+  const schedulerRunning =
+    externalSchedulerConfigured ||
+    (scheduledTimer !== null && getSyncIntervalMinutes() >= 5);
+
+  const schedulerHealth: SchedulerHealthState =
+    !schedulerRunning
+      ? 'disabled'
+      : oauthStatus?.connected && oauthStatus?.hasRefreshToken
+        ? 'active'
+        : 'awaiting_oauth';
+
+  const intervalMs = intervalMinutes * 60_000;
+  const nextTick = new Date(
+    (Math.floor(Date.now() / intervalMs) + 1) * intervalMs
+  ).toISOString();
 
   return {
     intervalMinutes,
     schedulerRunning,
-    webhookSecretConfigured,
-    nextScheduledSyncAt: snapshot?.nextScheduledSyncAt ?? null,
+    externalSchedulerConfigured,
+    nextScheduledSyncAt: externalSchedulerConfigured
+      ? nextTick
+      : snapshot?.nextScheduledSyncAt ?? null,
     schedulerHealth,
-    scaleToZeroNote: webhookSecretConfigured
-      ? 'In-process 5-minute loop is active while this container is awake; POST /api/sync/scheduled (X-Sync-Secret) is ready for an external cron trigger when scaled to zero.'
-      : 'In-process 5-minute loop runs only while the container is awake; an external scheduler hitting POST /api/sync/scheduled is needed to wake scaled-to-zero containers.',
+    scaleToZeroNote: externalSchedulerConfigured
+      ? 'Google Cloud Scheduler triggers POST /api/sync/scheduled every 5 minutes using Google OIDC authentication.'
+      : 'External scheduler is not configured. The in-process scheduler only runs while the container is awake.',
   };
 }
 
