@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import crypto from 'node:crypto';
+import { OAuth2Client } from 'google-auth-library';
 import fs from 'node:fs';
 import path from 'node:path';
 import { getAuth, type DecodedIdToken } from 'firebase-admin/auth';
@@ -644,59 +645,49 @@ async function startServer(): Promise<void> {
   );
 
   // Secure scheduled synchronisation webhook (cron-job.org / external cron)
+  // Secure scheduled synchronisation webhook using Google OIDC
   app.post('/api/sync/scheduled', async (req, res) => {
-    const expectedSecret = process.env.SYNC_SCHEDULER_SECRET?.trim();
-    if (!expectedSecret) {
-      res.status(503).json({
-        httpStatus: 503,
-        syncStatus: 'misconfigured',
-        runId: null,
-        lastSuccessfulSyncAt: null,
-        nextScheduledSyncAt: null,
-        alreadyRunning: false,
-        incomeRecords: 0,
-        expenseRecords: 0,
-        error: 'Scheduled synchronisation webhook is not configured (SYNC_SCHEDULER_SECRET is unset).',
-      });
-      return;
-    }
+    try {
+      const authHeader = req.headers.authorization || '';
+      const idToken = authHeader.startsWith('Bearer ')
+        ? authHeader.slice(7).trim()
+        : '';
 
-    const providedHeader = req.headers['x-sync-secret'];
-    const providedSecret = typeof providedHeader === 'string' ? providedHeader.trim() : '';
-    if (!providedSecret) {
-      res.status(401).json({
-        httpStatus: 401,
-        syncStatus: 'unauthorized',
-        runId: null,
-        lastSuccessfulSyncAt: null,
-        nextScheduledSyncAt: null,
-        alreadyRunning: false,
-        incomeRecords: 0,
-        expenseRecords: 0,
-        error: 'Missing X-Sync-Secret header.',
-      });
-      return;
-    }
+      if (!idToken) {
+        res.status(401).json({ error: 'Missing Google OIDC token.' });
+        return;
+      }
 
-    const expectedDigest = crypto.createHash('sha256').update(expectedSecret).digest();
-    const providedDigest = crypto.createHash('sha256').update(providedSecret).digest();
-    if (!crypto.timingSafeEqual(expectedDigest, providedDigest)) {
-      res.status(401).json({
-        httpStatus: 401,
-        syncStatus: 'unauthorized',
-        runId: null,
-        lastSuccessfulSyncAt: null,
-        nextScheduledSyncAt: null,
-        alreadyRunning: false,
-        incomeRecords: 0,
-        expenseRecords: 0,
-        error: 'Invalid scheduled synchronisation secret.',
-      });
-      return;
-    }
+      const audience = process.env.APP_URL?.trim();
+      if (!audience) {
+        res.status(503).json({ error: 'APP_URL is not configured.' });
+        return;
+      }
 
-    const payload = await runScheduledWebhookSync();
-    res.status(payload.httpStatus).json(payload);
+      const oidcClient = new OAuth2Client();
+      const ticket = await oidcClient.verifyIdToken({
+        idToken,
+        audience,
+      });
+
+      const tokenPayload = ticket.getPayload();
+      const expectedEmail =
+        'thee-hair-guru-scheduler@gen-lang-client-0539084429.iam.gserviceaccount.com';
+
+      if (
+        tokenPayload?.email !== expectedEmail ||
+        tokenPayload?.email_verified !== true
+      ) {
+        res.status(401).json({ error: 'Unauthorized scheduler identity.' });
+        return;
+      }
+
+      const payload = await runScheduledWebhookSync();
+      res.status(payload.httpStatus).json(payload);
+    } catch (error) {
+      console.error('Scheduled OIDC authentication failed:', error);
+      res.status(401).json({ error: 'Invalid Google OIDC authentication.' });
+    }
   });
 
   const summarizeSyncError = (
