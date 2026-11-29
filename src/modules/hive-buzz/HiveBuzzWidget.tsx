@@ -93,23 +93,32 @@ export function HiveBuzzWidget({ onNavigateToTallySettings }: HiveBuzzWidgetProp
   const handleOpenScripture = () => {
     setMenuOpen(false);
 
-    const scriptureCard = document.getElementById('daily-scripture-card');
-
-    if (scriptureCard) {
-      scriptureCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      scriptureCard.classList.add('ring-2', 'ring-[#D4AF37]');
-      window.setTimeout(() => {
-        scriptureCard.classList.remove('ring-2', 'ring-[#D4AF37]');
-      }, 2000);
-    } else {
-      setScriptureModalOpen(true);
-    }
+    setScriptureModalOpen(true);
   };
 
   const hasActiveScripture = scripture.configured && scripture.isActive;
 
   return (
     <>
+      <style>{`
+        @keyframes hiveBuzz {
+          0%, 82%, 100% { box-shadow: 0 0 0 0 rgba(212,175,55,0.35); }
+          88% { box-shadow: 0 0 0 12px rgba(212,175,55,0.12); }
+          94% { box-shadow: 0 0 0 5px rgba(212,175,55,0.18); }
+        }
+        @keyframes hiveShake {
+          0%, 84%, 100% { transform: rotate(0deg); }
+          86% { transform: rotate(-12deg); }
+          88% { transform: rotate(12deg); }
+          90% { transform: rotate(-9deg); }
+          92% { transform: rotate(7deg); }
+          94% { transform: rotate(0deg); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .hive-motion { animation: none !important; }
+        }
+      `}</style>
+
       {/* Fixed Bottom-Right HIVE BUZZ Floating Action Button & Menu */}
       <div
         ref={containerRef}
@@ -120,7 +129,7 @@ export function HiveBuzzWidget({ onNavigateToTallySettings }: HiveBuzzWidgetProp
           <div
             role="menu"
             aria-label="HIVE BUZZ actions"
-            className="absolute bottom-full right-0 mb-3 w-[min(calc(100vw-2rem),17.5rem)] max-h-[calc(100vh-7rem)] overflow-y-auto overflow-x-hidden origin-bottom-right bg-white dark:bg-[#141416] border border-neutral-200 dark:border-neutral-800 rounded-xl shadow-xl shadow-black/15 dark:shadow-black/60"
+            className="absolute bottom-full right-0 mb-3 w-[min(calc(100vw-2rem),20rem)] max-h-[calc(100vh-7rem)] overflow-y-auto overflow-x-hidden origin-bottom-right bg-white dark:bg-[#141416] border border-neutral-200 dark:border-neutral-800 rounded-xl shadow-xl shadow-black/15 dark:shadow-black/60"
           >
             {/* Compact Brand Header */}
             <div className="px-4 py-2.5 bg-[#0A0A0A] dark:bg-[#09090B] border-b border-neutral-800 flex items-center justify-between gap-2">
@@ -247,12 +256,12 @@ export function HiveBuzzWidget({ onNavigateToTallySettings }: HiveBuzzWidgetProp
           title="HIVE BUZZ"
           aria-expanded={menuOpen}
           aria-haspopup="menu"
-          className={`w-14 h-14 rounded-full bg-[#C9A227] hover:bg-[#B8921D] dark:bg-[#D4AF37] dark:hover:bg-[#E5C158] text-[#0A0A0A] shadow-lg shadow-black/20 dark:shadow-black/60 border border-[#0A0A0A]/15 dark:border-[#FAFAFA]/20 inline-flex items-center justify-center transition-all duration-200 ease-out hover:scale-105 active:scale-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9A227] ${
+          className={`w-[76px] h-[76px] rounded-full animate-[hiveBuzz_3.5s_ease-in-out_infinite] hive-motion bg-[#C9A227] hover:bg-[#B8921D] dark:bg-[#D4AF37] dark:hover:bg-[#E5C158] text-[#0A0A0A] shadow-lg shadow-black/20 dark:shadow-black/60 border border-[#0A0A0A]/15 dark:border-[#FAFAFA]/20 inline-flex items-center justify-center transition-all duration-200 ease-out hover:scale-105 active:scale-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9A227] ${
             menuOpen ? 'ring-2 ring-[#0A0A0A]/25 dark:ring-white/30' : ''
           }`}
         >
           <Scissors
-            className={`w-6 h-6 text-[#0A0A0A] transition-transform duration-200 ease-out ${
+            className={`w-8 h-8 text-[#0A0A0A] animate-[hiveShake_2.8s_ease-in-out_infinite] hive-motion transition-transform duration-200 ease-out ${
               menuOpen ? '-rotate-12' : 'rotate-0'
             }`}
             aria-hidden="true"

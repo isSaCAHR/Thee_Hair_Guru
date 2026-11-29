@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Calendar, Check, CheckCircle2, ChevronDown, Database } from 'lucide-react';
+import { Calendar, Check, ChevronDown, Clock3 } from 'lucide-react';
 import { useBiData } from './BiDataContext';
 import { formatShortDate, GLOBAL_DATE_PRESETS } from './dateFilterUtils';
 import type { GlobalDatePreset } from './types';
@@ -8,8 +8,30 @@ interface GlobalDateFilterBarProps {
   compact?: boolean;
 }
 
-export function GlobalDateFilterBar({ compact: _compact = false }: GlobalDateFilterBarProps) {
-  const { dataset, dateRange, setDatePreset, setCustomDateRange } = useBiData();
+export function GlobalDateFilterBar({ compact = false }: GlobalDateFilterBarProps) {
+  const { dateRange, setDatePreset, setCustomDateRange } = useBiData();
+  const [rwandaNow, setRwandaNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setRwandaNow(new Date()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const rwandaDate = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Africa/Kigali',
+    weekday: 'short',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  }).format(rwandaNow);
+
+  const rwandaTime = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Africa/Kigali',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  }).format(rwandaNow);
   const [menuOpen, setMenuOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -38,14 +60,13 @@ export function GlobalDateFilterBar({ compact: _compact = false }: GlobalDateFil
 
   const activePresetLabel =
     GLOBAL_DATE_PRESETS.find((p) => p.id === dateRange.preset)?.label ?? dateRange.label;
-  const isLive = dataset?.mode === 'live_master_sheet';
 
   return (
-    <div className="bg-white dark:bg-[#141416] border border-neutral-200 dark:border-neutral-800 rounded-lg px-4 py-2.5 flex flex-col gap-2.5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className={`bg-white dark:bg-[#141416] border border-neutral-200 dark:border-neutral-800 rounded-lg ${compact ? "px-3 py-2" : "px-4 py-2.5"} flex flex-col gap-2`}>
+      <div className="flex flex-row flex-wrap items-center justify-between gap-x-3 gap-y-2">
         {/* Compact Reporting Period Dropdown + Active Date Span */}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 min-w-0">
-          <div className="flex items-center gap-2 text-xs">
+        <div className="flex flex-row flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+          <div className="flex items-center gap-1.5 text-xs">
             <Calendar className="w-4 h-4 text-[#8A690E] dark:text-[#D4AF37] shrink-0" />
             <span className="font-medium text-neutral-600 dark:text-neutral-300 whitespace-nowrap">
               Reporting Period:
@@ -58,7 +79,7 @@ export function GlobalDateFilterBar({ compact: _compact = false }: GlobalDateFil
                 aria-haspopup="listbox"
                 aria-expanded={menuOpen}
                 aria-label="Select reporting period"
-                className="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-semibold text-[#0A0A0A] dark:text-[#FAFAFA] bg-[#FAFAFA] dark:bg-[#1B1B1F] hover:bg-neutral-100 dark:hover:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 hover:border-[#C9A227] dark:hover:border-[#D4AF37] rounded-md transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-[#0A0A0A] dark:text-[#FAFAFA] bg-[#FAFAFA] dark:bg-[#1B1B1F] hover:bg-neutral-100 dark:hover:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 hover:border-[#C9A227] dark:hover:border-[#D4AF37] rounded-md transition-colors cursor-pointer whitespace-nowrap"
               >
                 <span>{activePresetLabel}</span>
                 <ChevronDown
@@ -109,25 +130,17 @@ export function GlobalDateFilterBar({ compact: _compact = false }: GlobalDateFil
           </span>
         </div>
 
-        {/* Compact High-Contrast Sample / Live Data Indicator */}
+        {/* Live Rwanda Date and Time */}
         <div
-          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-[11px] font-semibold tracking-[0.06em] uppercase whitespace-nowrap shrink-0 ${
-            isLive
-              ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/80'
-              : 'bg-[#FBF8EE] dark:bg-[#D4AF37]/15 text-[#8A690E] dark:text-[#E5C158] border-[#C9A227]/50 dark:border-[#D4AF37]/40'
-          }`}
-          title={
-            isLive
-              ? 'Live Google Sheets dataset active'
-              : 'Sample demonstration dataset active'
-          }
+          className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs text-neutral-500 dark:text-neutral-400 whitespace-nowrap shrink-0"
+          title="Current local time in Kigali, Rwanda"
         >
-          {isLive ? (
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-          ) : (
-            <Database className="w-3.5 h-3.5 text-[#8A690E] dark:text-[#E5C158] shrink-0" />
-          )}
-          <span>{isLive ? 'LIVE DATA' : 'SAMPLE DATA'}</span>
+          <Clock3 className="w-3.5 h-3.5 text-[#8A690E] dark:text-[#D4AF37]" />
+          <span>{rwandaDate}</span>
+          <span className="text-neutral-300 dark:text-neutral-700">·</span>
+          <span className="font-mono tabular-nums font-semibold text-[#0A0A0A] dark:text-[#FAFAFA]">
+            {rwandaTime}
+          </span>
         </div>
       </div>
 
